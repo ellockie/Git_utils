@@ -292,27 +292,31 @@ non-interactive use such as CI.
 Results are printed as an aligned table, with one row per match:
 
 ```text
-filename  line:column  source line
+| filename | line:column | source line |
 ```
 
-The `filename`, `line`, and `column` fields are padded so that every source
-line begins at the same column. This makes it easy to compare indentation
-across matches.
+The `filename`, `line`, `column`, and source fields are padded so that every
+source line begins at the same column and the closing `|` lines up on every row.
+The table is framed with horizontal borders at the top and bottom. This makes
+it easy to compare indentation across matches.
 
 Example:
 
 ```text
-src/auth/login.ts   42:5      console.log("login started")
-src/utils/debug.ts  18:1  console.log(result)
++--------------------+------+----------------------------------+
+| src/auth/login.ts  | 42:5 |     console.log("login started") |
+| src/utils/debug.ts | 18:1 | console.log(result)              |
++--------------------+------+----------------------------------+
 ```
 
 The line number refers to the new version of the file in the PR.
 
 The column number is one-based and points to the start of the regex match.
 
-When output goes to a terminal, the filename is shown in red and the matched
-substring is highlighted in green. Colors are omitted when the output is piped
-or redirected, keeping the text parseable.
+When output goes to a terminal, the filename is shown in red, the matched
+substring is highlighted in green, and the `|` separators and borders are cyan.
+Colors are omitted when the output is piped or redirected, keeping the text
+parseable.
 
 If a line contains multiple matches, it appears once per match, each with the
 corresponding column number.

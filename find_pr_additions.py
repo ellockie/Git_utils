@@ -170,13 +170,15 @@ def main() -> int:
     use_color = sys.stdout.isatty()
     red = "\033[31m"
     green = "\033[32m"
+    cyan = "\033[36m"
     reset = "\033[0m"
 
-    rows: list[tuple[str, str, str, str]] = []
+    rows: list[tuple[str, str, str, str, int]] = []
 
     for added_line in added_lines:
         for match in pattern.finditer(added_line.text):
             text = added_line.text
+            visible_len = len(added_line.text)
             if use_color and match.end() > match.start():
                 text = (
                     text[: match.start()]
@@ -192,6 +194,7 @@ def main() -> int:
                     str(added_line.line_number),
                     str(match.start() + 1),
                     text,
+                    visible_len,
                 )
             )
 
@@ -201,16 +204,34 @@ def main() -> int:
     file_width = max(len(row[0]) for row in rows)
     line_width = max(len(row[1]) for row in rows)
     col_width = max(len(row[2]) for row in rows)
+    text_width = max(row[4] for row in rows)
 
-    for filename, line_number, column, text in rows:
-        padding = " " * (file_width - len(filename))
+    loc_width = line_width + 1 + col_width
+
+    border_plain = (
+        "+"
+        + "-" * (file_width + 2)
+        + "+"
+        + "-" * (loc_width + 2)
+        + "+"
+        + "-" * (text_width + 2)
+        + "+"
+    )
+    border = f"{cyan}{border_plain}{reset}" if use_color else border_plain
+
+    print(border)
+    for filename, line_number, column, text, visible_len in rows:
+        name_pad = " " * (file_width - len(filename))
+        text_pad = " " * (text_width - visible_len)
         name = f"{red}{filename}{reset}" if use_color else filename
+        bar = f"{cyan}|{reset}" if use_color else "|"
         print(
-            f"{name}{padding}  "
+            f"{bar} {name}{name_pad} {bar} "
             f"{line_number:>{line_width}}:"
-            f"{column:>{col_width}}  "
-            f"{text}"
+            f"{column:>{col_width}} {bar} "
+            f"{text}{text_pad} {bar}"
         )
+    print(border)
 
     return 0
 
