@@ -1,0 +1,340 @@
+# Find Regex Matches in PR Additions
+
+`find_pr_additions.py` searches for a Python regular expression only in lines newly added by a Git pull request.
+
+It ignores:
+
+- unchanged context lines;
+- removed lines;
+- old versions of modified code;
+- Git diff metadata such as `+++ b/file.py`.
+
+The script compares the current branch with the merge base of the selected base branch, matching the usual pull-request comparison model.
+
+## Requirements
+
+- Python 3.9 or newer
+- Git available on `PATH`
+- A local Git repository
+- The PR base branch available locally, for example `origin/main`
+
+## Files
+
+```text
+find_pr_additions.py   the utility
+install.sh             installs a global `find-pr-additions` command
+readme.md
+```
+
+## Installation
+
+The utility works on whichever Git repository is your current working
+directory, so once installed you can run it from any folder or repo.
+
+### Recommended: global command via symlink
+
+Run the bundled installer once. It makes the script executable and creates a
+symlink named `find-pr-additions` in a directory on your `PATH`
+(default: `~/.local/bin`):
+
+```bash
+./install.sh
+```
+
+Install to a different location:
+
+```bash
+BIN_DIR=/usr/local/bin ./install.sh
+```
+
+If the installer warns that the target directory is not on your `PATH`, add it
+to your shell profile (for example `~/.zshrc` or `~/.bashrc`):
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+After installation, run it from inside any repository:
+
+```bash
+cd /path/to/any/repo
+find-pr-additions 'YOUR_REGEX'
+```
+
+### Manual symlink
+
+If you prefer not to use the installer:
+
+```bash
+chmod +x find_pr_additions.py
+ln -sf "$PWD/find_pr_additions.py" ~/.local/bin/find-pr-additions
+```
+
+### Uninstall
+
+```bash
+rm ~/.local/bin/find-pr-additions
+```
+
+## Basic usage
+
+Once installed globally, search newly added lines in the current branch
+compared with `origin/main`:
+
+```bash
+find-pr-additions 'YOUR_REGEX'
+```
+
+Without installation, invoke the script directly with Python.
+
+PowerShell example:
+
+```powershell
+python .\find_pr_additions.py '\bconsole\.log\s*\('
+```
+
+Bash example:
+
+```bash
+python ./find_pr_additions.py '\bconsole\.log\s*\('
+```
+
+## Examples
+
+### Find newly added `console.log(...)` calls
+
+```bash
+python find_pr_additions.py '\bconsole\.log\s*\('
+```
+
+### Find newly added TODO or FIXME comments
+
+```bash
+python find_pr_additions.py 'TODO|FIXME'
+```
+
+### Compare against `origin/develop`
+
+```bash
+python find_pr_additions.py 'TODO|FIXME' --base origin/develop
+```
+
+### Compare a specific branch or commit
+
+```bash
+python find_pr_additions.py 'deprecatedFunction\s*\(' \
+  --base origin/main \
+  --head feature/my-branch
+```
+
+### Case-insensitive search
+
+```bash
+python find_pr_additions.py 'password|secret' --ignore-case
+```
+
+## Command-line options
+
+```text
+usage: find_pr_additions.py [-h] [--base BASE] [--head HEAD] [-i] pattern
+```
+
+| Argument              | Description                             | Default       |
+| --------------------- | --------------------------------------- | ------------- |
+| `pattern`             | Python regular expression to search for | Required      |
+| `--base`              | Base branch or commit                   | `origin/main` |
+| `--head`              | Head branch or commit                   | `HEAD`        |
+| `-i`, `--ignore-case` | Enable case-insensitive matching        | Disabled      |
+| `-h`, `--help`        | Show command help                       | —             |
+
+## Output format
+
+Each match is printed as:
+
+```text
+filename:line:column: source line
+```
+
+Example:
+
+```text
+src/auth/login.ts:42:5:     console.log("login started")
+src/utils/debug.ts:18:1: console.log(result)
+```
+
+The line number refers to the new version of the file in the PR.
+
+The column number is one-based and points to the start of the regex match.
+
+If a line contains multiple matches, the line is printed once for each match, with the corresponding column number.
+
+## Exit codes
+
+| Exit code | Meaning                                   |
+| --------: | ----------------------------------------- |
+|       `0` | At least one match was found              |
+|       `1` | No matches were found                     |
+|       `2` | The supplied regex was invalid            |
+|     Other | Git failed; the Git exit code is returned |
+
+This makes the script suitable for CI checks.
+
+## CI example
+
+Fail a build when newly added code contains `console.log(...)`:
+
+```bash
+if python find_pr_additions.py '\bconsole\.log\s*\('; then
+  echo "New console.log calls are not allowed."
+  exit 1
+fi
+```
+
+Because the script exits with `1` when no match is found, CI logic should explicitly interpret the result when using it as a policy check.
+
+A more complete Bash example:
+
+```bash
+set +e
+python find_pr_additions.py '\bconsole\.log\s*\('
+status=$?
+set -e
+
+case "$status" in
+  0)
+    echo "New console.log calls were found."
+    exit 1
+    ;;
+  1)
+    echo "No new console.log calls found."
+    exit 0
+    ;;
+  *)
+    echo "The scan failed with exit code $status."
+    exit "$status"
+    ;;
+esac
+```
+
+## GitHub Actions example
+
+```yaml
+name: Check PR additions
+
+on:
+  pull_request:
+
+jobs:
+  check-added-code:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Search newly added lines
+        shell: bash
+        run: |
+          set +e
+          python find_pr_additions.py '\bconsole\.log\s*\(' \
+            --base origin/${{ github.base_ref }} \
+            --head HEAD
+          status=$?
+          set -e
+
+          if [ "$status" -eq 0 ]; then
+            echo "New console.log calls are not allowed."
+            exit 1
+          elif [ "$status" -eq 1 ]; then
+            echo "No new console.log calls found."
+            exit 0
+          else
+            exit "$status"
+          fi
+```
+
+`fetch-depth: 0` is important because the script needs enough Git history to calculate the merge base.
+
+## How the comparison works
+
+The script runs the equivalent of:
+
+```bash
+git diff --unified=0 --no-color BASE...HEAD --
+```
+
+The three-dot syntax compares `HEAD` with the merge base shared with `BASE`. This normally represents what the branch introduces into the target branch.
+
+For example:
+
+```bash
+git diff origin/main...HEAD
+```
+
+is usually more appropriate for PR additions than:
+
+```bash
+git diff origin/main..HEAD
+```
+
+## Limitations
+
+- Matching is performed one added line at a time.
+- A regex cannot span multiple lines.
+- Binary files are not searched.
+- Renamed files depend on the paths reported by Git.
+- The base branch or commit must exist in the local clone.
+- The regex uses Python's `re` syntax, not PCRE, JavaScript, or PowerShell regex syntax.
+
+## Troubleshooting
+
+### `fatal: ambiguous argument 'origin/main...HEAD'`
+
+Fetch the base branch:
+
+```bash
+git fetch origin main
+```
+
+Then run the script again.
+
+### The script finds code already present in the base branch
+
+Ensure the correct base branch is selected:
+
+```bash
+python find_pr_additions.py 'YOUR_REGEX' --base origin/develop
+```
+
+Also make sure your local remote-tracking branch is current:
+
+```bash
+git fetch origin
+```
+
+### A regex works elsewhere but not here
+
+The pattern must use Python regular-expression syntax. You may also need to quote or escape it for your shell.
+
+PowerShell:
+
+```powershell
+python .\find_pr_additions.py '\bconsole\.log\s*\('
+```
+
+Bash:
+
+```bash
+python ./find_pr_additions.py '\bconsole\.log\s*\('
+```
+
+## License
+
+Use and modify this script as needed for your project.
