@@ -167,17 +167,31 @@ def main() -> int:
     diff = run_git_diff(args.base, args.head)
     added_lines = parse_added_lines(diff)
 
+    use_color = sys.stdout.isatty()
+    green = "\033[32m"
+    reset = "\033[0m"
+
     match_count = 0
 
     for added_line in added_lines:
         for match in pattern.finditer(added_line.text):
             match_count += 1
 
+            text = added_line.text
+            if use_color and match.end() > match.start():
+                text = (
+                    text[: match.start()]
+                    + green
+                    + text[match.start() : match.end()]
+                    + reset
+                    + text[match.end() :]
+                )
+
             print(
                 f"{added_line.filename}:"
                 f"{added_line.line_number}:"
                 f"{match.start() + 1}: "
-                f"{added_line.text}"
+                f"{text}"
             )
 
     return 0 if match_count else 1

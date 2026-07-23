@@ -14,8 +14,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE="$SCRIPT_DIR/find_pr_additions.py"
 BIN_DIR="${BIN_DIR:-$HOME/.local/bin}"
-LINK_NAME="find-pr-additions"
-TARGET="$BIN_DIR/$LINK_NAME"
+# Install under both a hyphenated and an underscored name so either works.
+LINK_NAMES=("find-pr-additions" "find_pr_additions")
 
 if [ ! -f "$SOURCE" ]; then
   echo "Error: cannot find $SOURCE" >&2
@@ -24,13 +24,14 @@ fi
 
 chmod +x "$SOURCE"
 mkdir -p "$BIN_DIR"
-ln -sf "$SOURCE" "$TARGET"
-
-echo "Installed: $TARGET -> $SOURCE"
+for name in "${LINK_NAMES[@]}"; do
+  ln -sf "$SOURCE" "$BIN_DIR/$name"
+  echo "Installed: $BIN_DIR/$name -> $SOURCE"
+done
 
 case ":$PATH:" in
   *":$BIN_DIR:"*)
-    echo "You can now run 'find-pr-additions' from any Git repository."
+    echo "You can now run 'find-pr-additions' (or 'find_pr_additions') from any Git repository."
     ;;
   *)
     echo
