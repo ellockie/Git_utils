@@ -170,6 +170,7 @@ def main() -> int:
     use_color = sys.stdout.isatty()
     red = "\033[31m"
     green = "\033[32m"
+    yellow = "\033[33m"
     cyan = "\033[36m"
     reset = "\033[0m"
 
@@ -182,7 +183,7 @@ def main() -> int:
             if use_color and match.end() > match.start():
                 text = (
                     text[: match.start()]
-                    + green
+                    + yellow
                     + text[match.start() : match.end()]
                     + reset
                     + text[match.end() :]
@@ -225,10 +226,12 @@ def main() -> int:
         text_pad = " " * (text_width - visible_len)
         name = f"{red}{filename}{reset}" if use_color else filename
         bar = f"{cyan}|{reset}" if use_color else "|"
+        loc = f"{line_number:>{line_width}}:{column:>{col_width}}"
+        if use_color:
+            loc = f"{green}{loc}{reset}"
         print(
             f"{bar} {name}{name_pad} {bar} "
-            f"{line_number:>{line_width}}:"
-            f"{column:>{col_width}} {bar} "
+            f"{loc} {bar} "
             f"{text}{text_pad} {bar}"
         )
     print(border)

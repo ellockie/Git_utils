@@ -313,10 +313,10 @@ The line number refers to the new version of the file in the PR.
 
 The column number is one-based and points to the start of the regex match.
 
-When output goes to a terminal, the filename is shown in red, the matched
-substring is highlighted in green, and the `|` separators and borders are cyan.
-Colors are omitted when the output is piped or redirected, keeping the text
-parseable.
+When output goes to a terminal, the filename is shown in red, the line and
+column numbers in green, the matched substring in yellow, and the `|` separators
+and borders in cyan. Colors are omitted when the output is piped or redirected,
+keeping the text parseable.
 
 If a line contains multiple matches, it appears once per match, each with the
 corresponding column number.
