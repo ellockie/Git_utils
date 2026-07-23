@@ -101,28 +101,31 @@ python ./find_pr_additions.py '\bconsole\.log\s*\('
 
 ## Examples
 
+These examples use the global `find-pr-additions` command. If you have not
+installed it, replace `find-pr-additions` with `python find_pr_additions.py`.
+
 ### Find newly added `console.log(...)` calls
 
 ```bash
-python find_pr_additions.py '\bconsole\.log\s*\('
+find-pr-additions '\bconsole\.log\s*\('
 ```
 
 ### Find newly added TODO or FIXME comments
 
 ```bash
-python find_pr_additions.py 'TODO|FIXME'
+find-pr-additions 'TODO|FIXME'
 ```
 
 ### Compare against `origin/develop`
 
 ```bash
-python find_pr_additions.py 'TODO|FIXME' --base origin/develop
+find-pr-additions 'TODO|FIXME' --base origin/develop
 ```
 
 ### Compare a specific branch or commit
 
 ```bash
-python find_pr_additions.py 'deprecatedFunction\s*\(' \
+find-pr-additions 'deprecatedFunction\s*\(' \
   --base origin/main \
   --head feature/my-branch
 ```
@@ -130,13 +133,13 @@ python find_pr_additions.py 'deprecatedFunction\s*\(' \
 ### Case-insensitive search
 
 ```bash
-python find_pr_additions.py 'password|secret' --ignore-case
+find-pr-additions 'password|secret' --ignore-case
 ```
 
 ## Command-line options
 
 ```text
-usage: find_pr_additions.py [-h] [--base BASE] [--head HEAD] [-i] pattern
+usage: find-pr-additions [-h] [--base BASE] [--head HEAD] [-i] pattern
 ```
 
 | Argument              | Description                             | Default       |
