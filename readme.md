@@ -139,7 +139,7 @@ find-pr-additions 'password|secret' --ignore-case
 ## Command-line options
 
 ```text
-usage: find-pr-additions [-h] [--base BASE] [--head HEAD] [-i] pattern
+usage: find-pr-additions [-h] [--base BASE] [--head HEAD] [-i] [-y] pattern
 ```
 
 | Argument              | Description                             | Default       |
@@ -148,7 +148,26 @@ usage: find-pr-additions [-h] [--base BASE] [--head HEAD] [-i] pattern
 | `--base`              | Base branch or commit                   | `origin/main` |
 | `--head`              | Head branch or commit                   | `HEAD`        |
 | `-i`, `--ignore-case` | Enable case-insensitive matching        | Disabled      |
+| `-y`, `--yes`         | Skip the confirmation prompt            | Disabled      |
 | `-h`, `--help`        | Show command help                       | —             |
+
+## Confirmation prompt
+
+Before running the comparison, the script prints all parameters it will use
+(pattern, base, head, and case sensitivity) and asks for confirmation:
+
+```text
+About to search added lines with these parameters:
+  pattern      : \bconsole\.log\s*\(
+  base         : origin/main
+  head         : HEAD
+  ignore-case  : False
+Proceed? [Y/n]
+```
+
+Press Enter or answer `y`/`yes` to continue; answer `n`/`no` (or anything else)
+to abort. Pass `-y`/`--yes` to skip the prompt, which is required for
+non-interactive use such as CI.
 
 ## Output format
 
@@ -178,6 +197,7 @@ If a line contains multiple matches, the line is printed once for each match, wi
 |       `0` | At least one match was found              |
 |       `1` | No matches were found                     |
 |       `2` | The supplied regex was invalid            |
+|     `130` | Aborted at the confirmation prompt        |
 |     Other | Git failed; the Git exit code is returned |
 
 This makes the script suitable for CI checks.
@@ -187,7 +207,7 @@ This makes the script suitable for CI checks.
 Fail a build when newly added code contains `console.log(...)`:
 
 ```bash
-if python find_pr_additions.py '\bconsole\.log\s*\('; then
+if python find_pr_additions.py '\bconsole\.log\s*\(' --yes; then
   echo "New console.log calls are not allowed."
   exit 1
 fi
@@ -199,7 +219,7 @@ A more complete Bash example:
 
 ```bash
 set +e
-python find_pr_additions.py '\bconsole\.log\s*\('
+python find_pr_additions.py '\bconsole\.log\s*\(' --yes
 status=$?
 set -e
 
@@ -248,7 +268,8 @@ jobs:
           set +e
           python find_pr_additions.py '\bconsole\.log\s*\(' \
             --base origin/${{ github.base_ref }} \
-            --head HEAD
+            --head HEAD \
+            --yes
           status=$?
           set -e
 

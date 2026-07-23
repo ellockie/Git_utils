@@ -94,6 +94,24 @@ def parse_added_lines(diff: str) -> list[AddedLine]:
     return added_lines
 
 
+def confirm_parameters(args: argparse.Namespace) -> bool:
+    print("About to search added lines with these parameters:", file=sys.stderr)
+    print(f"  pattern      : {args.pattern}", file=sys.stderr)
+    print(f"  base         : {args.base}", file=sys.stderr)
+    print(f"  head         : {args.head}", file=sys.stderr)
+    print(f"  ignore-case  : {args.ignore_case}", file=sys.stderr)
+
+    if args.yes:
+        return True
+
+    try:
+        answer = input("Proceed? [Y/n] ").strip().lower()
+    except EOFError:
+        return False
+
+    return answer in {"", "y", "yes"}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
@@ -125,6 +143,13 @@ def main() -> int:
         help="Perform a case-insensitive search",
     )
 
+    parser.add_argument(
+        "-y",
+        "--yes",
+        action="store_true",
+        help="Skip the confirmation prompt and run immediately",
+    )
+
     args = parser.parse_args()
 
     flags = re.IGNORECASE if args.ignore_case else 0
@@ -134,6 +159,10 @@ def main() -> int:
     except re.error as error:
         print(f"Invalid regex: {error}", file=sys.stderr)
         return 2
+
+    if not confirm_parameters(args):
+        print("Aborted.", file=sys.stderr)
+        return 130
 
     diff = run_git_diff(args.base, args.head)
     added_lines = parse_added_lines(diff)
