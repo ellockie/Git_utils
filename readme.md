@@ -307,6 +307,7 @@ Example:
 | src/auth/login.ts  | 42:5 |     console.log("login started") |
 | src/utils/debug.ts | 18:1 | console.log(result)              |
 +--------------------+------+----------------------------------+
+2 matches found.
 ```
 
 The line number refers to the new version of the file in the PR.

@@ -236,6 +236,9 @@ def main() -> int:
         )
     print(border)
 
+    count = len(rows)
+    print(f"{count} match{'es' if count != 1 else ''} found.")
+
     return 0
 
 
