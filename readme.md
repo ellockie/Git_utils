@@ -136,6 +136,67 @@ find-pr-additions 'deprecatedFunction\s*\(' \
 find-pr-additions 'password|secret' --ignore-case
 ```
 
+### Find all-caps constant declarations
+
+Match identifiers written in upper snake case, such as `MAX_RETRIES` or
+`API_BASE_URL`:
+
+```bash
+find-pr-additions '\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b'
+```
+
+Restrict to actual assignments (`NAME = ...`):
+
+```bash
+find-pr-additions '\b[A-Z][A-Z0-9_]*[A-Z0-9]\s*='
+```
+
+### Find hard-coded secrets or tokens
+
+```bash
+find-pr-additions '(?i)(api[_-]?key|secret|token|password)\s*[:=]'
+```
+
+### Find TODO comments with an owner
+
+Match `TODO(alice):` style annotations:
+
+```bash
+find-pr-additions 'TODO\([^)]+\)'
+```
+
+### Find newly added Python function or class definitions
+
+```bash
+find-pr-additions '^\s*(def|class)\s+\w+'
+```
+
+### Find long hexadecimal literals
+
+Useful for spotting hard-coded hashes, colors, or magic values:
+
+```bash
+find-pr-additions '0x[0-9a-fA-F]{6,}'
+```
+
+### Find added `print(...)` debug statements
+
+```bash
+find-pr-additions '\bprint\s*\('
+```
+
+### Find TABs used for indentation
+
+```bash
+find-pr-additions '^\t+'
+```
+
+### Find URLs
+
+```bash
+find-pr-additions 'https?://[^\s"'\'']+'
+```
+
 ## Command-line options
 
 ```text
@@ -150,6 +211,63 @@ usage: find-pr-additions [-h] [--base BASE] [--head HEAD] [-i] [-y] pattern
 | `-i`, `--ignore-case` | Enable case-insensitive matching        | Disabled      |
 | `-y`, `--yes`         | Skip the confirmation prompt            | Disabled      |
 | `-h`, `--help`        | Show command help                       | —             |
+
+## Regex flags
+
+The `pattern` is a standard Python regular expression, so you can control
+matching behavior in two ways.
+
+### Case-insensitive matching
+
+Use the `-i` / `--ignore-case` option:
+
+```bash
+find-pr-additions 'password|secret' -i
+```
+
+This is equivalent to the inline `(?i)` flag described below.
+
+### Inline flags
+
+Prefix the pattern with an inline flag group to change how the whole pattern
+is interpreted. These work without any command-line option:
+
+| Inline flag | Name       | Effect                                                             |
+| ----------- | ---------- | ------------------------------------------------------------------ |
+| `(?i)`      | IGNORECASE | Match letters regardless of case                                   |
+| `(?m)`      | MULTILINE  | `^` and `$` match at line boundaries (each added line is one line) |
+| `(?s)`      | DOTALL     | `.` also matches newline characters                                |
+| `(?x)`      | VERBOSE    | Ignore whitespace in the pattern and allow `#` comments            |
+
+Inline flags must appear at the very start of the pattern. Combine them by
+listing their letters together, for example `(?im)`.
+
+Case-insensitive search using an inline flag:
+
+```bash
+find-pr-additions '(?i)todo|fixme'
+```
+
+Scope a flag to part of the pattern with `(?i:...)`:
+
+```bash
+find-pr-additions '(?i:error)_CODE'
+```
+
+Use VERBOSE mode to write a readable pattern with comments (quote it so the
+shell keeps it intact):
+
+```bash
+find-pr-additions '(?x)
+  \b[A-Z][A-Z0-9]*   # first word, all caps
+  (?:_[A-Z0-9]+)+    # one or more _WORD groups
+  \b
+'
+```
+
+> Note: the script matches each added line independently, so `.` never spans
+> across lines and multi-line patterns using `(?s)` will not match across two
+> added lines.
 
 ## Confirmation prompt
 
