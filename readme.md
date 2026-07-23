@@ -192,9 +192,9 @@ The line number refers to the new version of the file in the PR.
 
 The column number is one-based and points to the start of the regex match.
 
-When output goes to a terminal, the matched substring is highlighted in green.
-Colors are omitted when the output is piped or redirected, keeping the text
-parseable.
+When output goes to a terminal, the filename is shown in red and the matched
+substring is highlighted in green. Colors are omitted when the output is piped
+or redirected, keeping the text parseable.
 
 If a line contains multiple matches, it appears once per match, each with the
 corresponding column number.

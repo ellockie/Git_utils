@@ -168,6 +168,7 @@ def main() -> int:
     added_lines = parse_added_lines(diff)
 
     use_color = sys.stdout.isatty()
+    red = "\033[31m"
     green = "\033[32m"
     reset = "\033[0m"
 
@@ -202,8 +203,10 @@ def main() -> int:
     col_width = max(len(row[2]) for row in rows)
 
     for filename, line_number, column, text in rows:
+        padding = " " * (file_width - len(filename))
+        name = f"{red}{filename}{reset}" if use_color else filename
         print(
-            f"{filename:<{file_width}}  "
+            f"{name}{padding}  "
             f"{line_number:>{line_width}}:"
             f"{column:>{col_width}}  "
             f"{text}"
