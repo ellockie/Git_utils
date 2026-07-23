@@ -171,12 +171,10 @@ def main() -> int:
     green = "\033[32m"
     reset = "\033[0m"
 
-    match_count = 0
+    rows: list[tuple[str, str, str, str]] = []
 
     for added_line in added_lines:
         for match in pattern.finditer(added_line.text):
-            match_count += 1
-
             text = added_line.text
             if use_color and match.end() > match.start():
                 text = (
@@ -187,14 +185,31 @@ def main() -> int:
                     + text[match.end() :]
                 )
 
-            print(
-                f"{added_line.filename}:"
-                f"{added_line.line_number}:"
-                f"{match.start() + 1}: "
-                f"{text}"
+            rows.append(
+                (
+                    added_line.filename,
+                    str(added_line.line_number),
+                    str(match.start() + 1),
+                    text,
+                )
             )
 
-    return 0 if match_count else 1
+    if not rows:
+        return 1
+
+    file_width = max(len(row[0]) for row in rows)
+    line_width = max(len(row[1]) for row in rows)
+    col_width = max(len(row[2]) for row in rows)
+
+    for filename, line_number, column, text in rows:
+        print(
+            f"{filename:<{file_width}}  "
+            f"{line_number:>{line_width}}:"
+            f"{column:>{col_width}}  "
+            f"{text}"
+        )
+
+    return 0
 
 
 if __name__ == "__main__":
