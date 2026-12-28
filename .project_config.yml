@@ -5,7 +5,7 @@
 # Drafted by Project_launcher from the files found here. Review it before running.
 # Found Python scripts; guessed the entrypoint.
 project:
-  project_name: "git_utils"
+  project_name: "Git Utils"
   vename: "git_utils"
   config_version: 4
   project_version: "0.1.0"
